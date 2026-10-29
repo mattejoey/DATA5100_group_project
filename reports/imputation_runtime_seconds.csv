@@ -1,0 +1,7 @@
+,imputation_fit_and_apply
+Mode,0.2
+Mode within age group,0.3
+Random hot deck within age group,0.5
+k-nearest neighbours (k=10),46.3
+"MICE (chained logistic, M=5)",46.6
+missForest (chained random forest),10.2

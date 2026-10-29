@@ -1,0 +1,8 @@
+,10-24.99,25-29.99,30-34.99,35+
+Observed (known BMI),48.2,30.8,13.7,7.3
+Mode,100.0,0.0,0.0,0.0
+Mode within age group,100.0,0.0,0.0,0.0
+Random hot deck within age group,46.6,31.4,13.2,8.8
+k-nearest neighbours (k=10),49.0,31.2,13.0,6.8
+"MICE (chained logistic, M=5)",48.8,30.6,13.4,7.1
+missForest (chained random forest),74.8,22.3,1.2,1.7
