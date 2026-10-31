@@ -1,12 +1,12 @@
-,pct_unknown,pct_not_applicable
-bmi,55.8,0.0
-agefirst,55.5,0.0
-density,27.3,0.0
-lastmamm,23.4,0.0
-surgmeno,20.8,31.3
-hispanic,20.3,0.0
-race,15.9,0.0
-nrelbc,15.2,0.0
-brstproc,10.5,0.0
-hrt,9.6,31.3
-menopaus,7.6,0.0
+,% unknown
+bmi,55.8
+agefirst,55.5
+density,27.3
+lastmamm,23.4
+surgmeno,20.8
+hispanic,20.3
+race,15.9
+nrelbc,15.2
+brstproc,10.5
+hrt,9.6
+menopaus,7.6

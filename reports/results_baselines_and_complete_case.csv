@@ -1,6 +1,0 @@
-strategy,model,roc_auc,avg_precision,brier,E/O
-Baseline,"Majority class (always ""no cancer"")",0.5,0.0048,0.00478,1.01699
-Baseline,"Logistic regression, age group only",0.60029,0.00633,0.00478,1.01082
-Complete case (trained on 12% of mammograms; scored on complete records only),Logistic regression,0.61883,0.00788,0.00468,1.07637
-Complete case (trained on 12% of mammograms; scored on complete records only),Random forest,0.58053,0.00975,0.00468,1.07534
-Complete case (trained on 12% of mammograms; scored on complete records only),Gradient boosting,0.62185,0.00754,0.00468,1.07062

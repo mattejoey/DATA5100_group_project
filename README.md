@@ -1,38 +1,31 @@
 # Does the Way We Handle Missing Risk Factors Change Breast Cancer Prediction? Comparing Imputation Methods and Models on the BCSC Risk Estimation Dataset
 
-> DATA 5100 group project. Most risk factors in the Breast Cancer Surveillance Consortium (BCSC) data are often recorded as "unknown". Only 12% of mammograms have every factor recorded. We compare eight ways of handling these unknown values, using three simple models, for predicting a breast cancer diagnosis within one year of a screening mammogram. We also test whether a missing answer is itself a sign of risk.
+> DATA 5100 group project. Many risk factors in the Breast Cancer Surveillance Consortium (BCSC) data are recorded as "unknown", and only 12% of mammograms have every factor recorded. We compare ways of handling these unknown values, using simple models, for predicting a breast cancer diagnosis within one year of a screening mammogram.
 
 ---
 
 ## Project Overview
 
-- **Research question:** How does the missing-data strategy affect (a) how accurately unknown values can be recovered and (b) how well logistic regression, random forest and gradient boosting predict breast cancer?
+- **Research question:** How does the way we handle unknown values change how well simple models predict breast cancer?
 - **Outcome (y):** `cancer`, meaning invasive breast cancer or DCIS diagnosed within one year of the mammogram (0.49% of mammograms).
 - **Predictors (X):** 12 categorical risk factors: age group, menopausal status, breast density, race, Hispanic ethnicity, BMI, age at first birth, number of first-degree relatives with breast cancer, previous breast procedure, result of last mammogram, surgical menopause and hormone therapy.
-- **Domain:** Healthcare and cancer screening.
-- **Compute:** Everything runs on a laptop or Google Colab. The full comparison takes about 5 minutes on a 10-core laptop; expect it to be slower on Colab. No deep learning is used.
+- **Models:** logistic regression, random forest and gradient boosting, all weighted by `count`. Everything runs on a laptop or Google Colab.
 
-### Missing-data strategies compared
+### Missing-data strategies
 
-| Strategy | Idea | Key reference |
+| Strategy | Idea | Status |
 |---|---|---|
-| Complete case | Drop any mammogram with an unknown value | Little & Rubin; Sterne et al. 2009 |
-| Unknown as its own category | "Unknown" is treated as one more level of the variable | Groenwold et al. 2012; Sperrin et al. 2020 |
-| Mode | Fill in the most common known value | Jerez et al. 2010 |
-| Mode within age group | Fill in the most common value for women in the same age group | Andridge & Little 2010 |
-| Mode within age group + missing indicators | As above, plus a 0/1 "was unknown" flag per variable | Groenwold et al. 2012; van Smeden et al. 2020 |
-| Random hot deck within age group | Fill in a random known value from the same age group | Andridge & Little 2010 |
-| k-nearest neighbours (k=10) | Count-weighted vote of the 10 most similar fully observed women | Troyanskaya et al. 2001; Jerez et al. 2010 |
-| MICE | Chained multinomial logistic regressions with 5 random imputations, pooled | van Buuren & Groothuis-Oudshoorn 2011 |
-| missForest | Chained random forests | Stekhoven & Bühlmann 2012 |
+| Unknown as its own category | "Unknown" is one more level of the variable | Done (initial) |
+| Complete case | Drop any mammogram with an unknown value | Done (initial) |
+| Mode | Fill in the most common known value | Done (initial) |
+| Mode within age group | Most common value for women in the same age group | Done (initial) |
+| Mode within age group + missing indicators | As above, plus a 0/1 "was unknown" flag | Planned |
+| Random hot deck within age group | A random known value from the same age group | Planned |
+| k-nearest neighbours | Vote of the most similar fully observed women | Planned |
+| MICE | Chained regressions with several random imputations | Planned |
+| missForest | Chained random forests | Planned |
 
-All imputers are fitted on the training split only, and none of them use the outcome.
-
-**Models:** logistic regression, random forest and histogram gradient boosting. All models and metrics are weighted by `count`.
-
-**Evaluation:**
-1. *Imputation quality.* Hide 30% of known values in the fully observed validation records, then measure how often each method recovers the true value (accuracy) and how well it preserves the distribution (total variation distance).
-2. *Prediction.* Report validation ROC-AUC with a paired Poisson-bootstrap 95% CI, the AUC difference compared with unknown-as-category, average precision, Brier score, the expected/observed (E/O) ratio, and AUC on complete records versus records with unknowns.
+Imputers are fitted on the training split only and never use the outcome.
 
 ---
 
@@ -44,19 +37,14 @@ All imputers are fitted on the training split only, and none of them use the out
 │   └── risk_rand.txt                         # One randomly chosen mammogram per woman (sensitivity check)
 ├── code/
 │   ├── group_project_code.ipynb              # Loading, labelling and exploratory data analysis
-│   ├── imputation_methods.py                 # Imputation methods, models and weighted metrics (reusable module)
-│   └── imputation_model_comparison.ipynb     # Missingness analysis + Experiments 1 and 2
+│   ├── imputation_methods.py                 # Data loading, simple imputers and model helpers
+│   └── imputation_model_comparison.ipynb     # Initial modelling: 4 strategies x 3 models
 ├── reports/
 │   ├── project_proposal.docx
 │   ├── progress_report.docx
-│   ├── results_by_strategy_and_model.csv     # Experiment 2: 8 strategies x 3 models
-│   ├── results_baselines_and_complete_case.csv
-│   ├── imputation_accuracy.csv / imputation_tvd.csv   # Experiment 1
-│   ├── imputed_bmi_distribution.csv
+│   ├── initial_model_results.csv             # Validation ROC-AUC, 4 strategies x 3 models
 │   ├── missingness_by_variable.csv
-│   ├── unknown_vs_known_rates.csv / unknown_adjusted_odds_ratios.csv
-│   ├── imputation_runtime_seconds.csv
-│   └── figures/                              # auc_by_strategy_and_model.png, imputation_quality.png
+│   └── figures/                              # eda_*.png and initial_auc_by_strategy.png
 ├── requirements.txt
 └── README.md
 ```
@@ -90,42 +78,24 @@ jupyter nbconvert --to notebook --execute --inplace imputation_model_comparison.
 
 ## Preliminary Results
 
-These results use the validation split of `risk.txt` (597,859 mammograms, 2,871 cancers).
+Initial, untuned models scored on the validation split of `risk.txt` (597,859 mammograms, 2,871 cancers).
 
-**ROC-AUC by strategy and model** (95% bootstrap CIs are in `reports/results_by_strategy_and_model.csv`):
+**Validation ROC-AUC**
 
 | Strategy | Logistic regression | Random forest | Gradient boosting |
 |---|---|---|---|
-| Unknown as its own category | **0.640** | 0.636 | **0.648** |
-| Mode | 0.635 | 0.636 | 0.642 |
-| Mode within age group | 0.638 | 0.636 | 0.644 |
-| Mode within age group + missing indicators | 0.637 | 0.635 | **0.648** |
-| Random hot deck within age group | 0.637 | 0.634 | 0.640 |
-| k-nearest neighbours | 0.632 | 0.633 | 0.638 |
-| MICE | 0.634 | 0.638 | 0.640 |
-| missForest | 0.636 | 0.637 | 0.642 |
-| *Reference: age group only (logistic regression)* | 0.600 | | |
-| *Complete case (scored on complete records only)* | 0.619 | 0.581 | 0.622 |
-
-**Imputation quality** (mean across the 11 variables, with values hidden at random):
-
-| Method | Accuracy | Distribution distortion (TVD) |
-|---|---|---|
-| Mode | 72.5% | 0.27 |
-| Mode within age group | 74.5% | 0.17 |
-| Random hot deck within age group | 63.9% | 0.06 |
-| k-nearest neighbours | 69.0% | 0.06 |
-| MICE | 63.3% | 0.06 |
-| missForest | 74.2% | 0.13 |
+| Unknown as its own category | 0.640 | 0.630 | **0.642** |
+| Mode | 0.634 | 0.633 | 0.638 |
+| Mode within age group | 0.638 | 0.632 | 0.641 |
+| *Complete case (scored on complete records only)* | 0.619 | 0.572 | 0.623 |
 
 **Takeaways so far**
-- Keeping "unknown" as its own category was best or joint-best for prediction. With gradient boosting, every imputation method lowered AUC significantly (paired difference −0.005 to −0.011). The exception was mode imputation with missing indicators, which matched it.
-- The missingness is informative. After adjusting for the other factors, an unknown density (OR 1.39), menopausal status (OR 1.28), last mammogram result (OR 1.18) or hormone therapy (OR 1.16) is linked to higher cancer risk. Imputing these values removes that signal.
-- The most accurate imputers (age-group mode and missForest) collapse values onto the most common level. The distribution-preserving imputers (hot deck and MICE) are less accurate. Neither group improved prediction.
-- Random forest is insensitive to the strategy. Complete case discards 88% of the data and performs worst.
-- An AUC of about 0.64–0.65 is in line with published models on this dataset (Kakileti et al. 2020).
+- AUCs of about 0.63–0.64 are close to published models on this dataset (about 0.64–0.65; Kakileti et al. 2020).
+- Keeping "unknown" as its own category does as well as or slightly better than mode imputation.
+- Complete case discards 88% of the data and performs worst.
+- These are single runs without confidence intervals.
 
-These results are preliminary. See `reports/progress_report.docx` for the plan for completion.
+**Next:** add the planned imputation methods, evaluate with confidence intervals, PR-AUC and calibration, tune the tree models, and repeat on `risk_rand.txt`. See `reports/progress_report.docx` for the plan for completion.
 
 ---
 
@@ -152,4 +122,4 @@ These results are preliminary. See `reports/progress_report.docx` for the plan f
 - van Buuren S, Groothuis-Oudshoorn K. mice: Multivariate Imputation by Chained Equations in R. *J Stat Softw.* 2011;45(3).
 - Stekhoven DJ, Bühlmann P. MissForest—non-parametric missing value imputation for mixed-type data. *Bioinformatics.* 2012;28(1):112–118.
 - Sterne JAC, et al. Multiple imputation for missing data in epidemiological and clinical research: potential and pitfalls. *BMJ.* 2009;338:b2393.
-- Built with pandas, scikit-learn, statsmodels, matplotlib and seaborn.
+- Built with pandas, scikit-learn, matplotlib and seaborn.
