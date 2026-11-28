@@ -1,5 +1,0 @@
-strategy,Logistic regression,Random forest,Gradient boosting
-Unknown as its own category,0.64,0.63,0.642
-Complete case,0.619,0.572,0.623
-Mode,0.634,0.633,0.638
-Mode within age group,0.638,0.632,0.641
