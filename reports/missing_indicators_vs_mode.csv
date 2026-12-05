@@ -1,0 +1,7 @@
+metric,model,strategy,compared with,difference,CI low (95%),CI high (95%),CI excludes 0
+ROC-AUC,Logistic regression,Mode + missing indicators,Mode,0.0033240117892071597,-0.0008140964831324731,0.007464976576823035,False
+ROC-AUC,Random forest,Mode + missing indicators,Mode,-0.004302542217998306,-0.011137679546854146,0.002267485998477591,False
+ROC-AUC,Gradient boosting,Mode + missing indicators,Mode,0.004494899653318285,0.001191732652814026,0.008019971854287532,True
+Average precision,Logistic regression,Mode + missing indicators,Mode,0.00026473828991676815,4.138009098827423e-05,0.0005197625673457352,True
+Average precision,Random forest,Mode + missing indicators,Mode,-0.00017069067350465768,-0.0006356194856443053,0.00020848686987247987,False
+Average precision,Gradient boosting,Mode + missing indicators,Mode,-5.2775721507535706e-06,-0.0002757365564161988,0.00019614144274121228,False

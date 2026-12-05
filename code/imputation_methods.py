@@ -11,6 +11,7 @@ Coding conventions used throughout (raw BCSC codes are kept):
 """
 import numpy as np
 import pandas as pd
+from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -22,6 +23,7 @@ PREDICTORS = COLUMNS[:12]
 UNKNOWN = 9
 NOT_APPLICABLE = 8
 POST_ONLY = ['surgmeno', 'hrt']
+INDICATOR_SUFFIX = '_missing'
 
 # Known (non-missing) levels of every variable that can be unknown. Menopause comes first because
 # surgmeno and hrt depend on it.
@@ -105,14 +107,19 @@ def _resolve_post_only(X, meno_missing):
 # Imputers. All are fitted on training data only and then applied to any data set.
 # ----------------------------------------------------------------------------------------------
 class CellImputer:
-    """Mode imputation (stochastic=False) or random hot-deck imputation (stochastic=True).
+    """Mode imputation (stochastic=False), random hot-deck imputation (stochastic=True), or mode with 
+    missingness indicator imputation (stochastic=False and indicators=True).
 
     With ``by='agegrp'`` the mode / donor distribution is computed within each age group (adjustment
     cell). All distributions are weighted by ``count``.
+
+    With ``indicators=True`` the output also has one 0/1 column ``variable_missing`` for each
+    imputable variable, equal to 1 where that answer was unknown before imputation
+    ("not applicable" is not flagged). 
     """
 
-    def __init__(self, by=None, stochastic=False):
-        self.by, self.stochastic = by, stochastic
+    def __init__(self, by=None, stochastic=False, indicators=False):
+        self.by, self.stochastic, self.indicators = by, stochastic, indicators
 
     def fit(self, X, w):
         self.overall_ = {c: _distribution(X, w, c) for c in IMPUTABLE}
@@ -134,26 +141,40 @@ class CellImputer:
     def transform(self, X, rng=None):
         rng = rng if rng is not None else np.random.default_rng(0)
         X = X[PREDICTORS].reset_index(drop=True).copy()
+        flags = missing_mask(X).astype(int)  # recorded before anything is filled in
         meno_missing = (X['menopaus'] == UNKNOWN).to_numpy()
         self.fill(X, 'menopaus', meno_missing, rng)
         _resolve_post_only(X, meno_missing)
         for col in IMPUTABLE[1:]:
             self.fill(X, col, (X[col] == UNKNOWN).to_numpy(), rng)
+        if self.indicators:
+            for col in IMPUTABLE:
+                X[col + INDICATOR_SUFFIX] = flags[col].to_numpy()
         return X
 
 
 # ----------------------------------------------------------------------------------------------
 # Prediction models
 # ----------------------------------------------------------------------------------------------
-def make_model(name, random_state=5100):
+def indicator_cols(X):
+    """Names of the missingness-indicator columns in X (empty if there are none)."""
+    return [c for c in X.columns if c.endswith(INDICATOR_SUFFIX)]
+
+
+def make_model(name, random_state=5100, indicators=()):
     """Basic, untuned models. Logistic regression and random forest use one-hot encoding;
     gradient boosting uses native categorical splits."""
+
+    indicators = list(indicators)
+    cols = PREDICTORS + indicators
+    cats = [ALL_LEVELS[c] for c in PREDICTORS] + [[0, 1]] * len(indicators)
+    
     if name == 'Gradient boosting':
-        prep = OrdinalEncoder(categories=[ALL_LEVELS[c] for c in PREDICTORS])
-        clf = HistGradientBoostingClassifier(categorical_features=[True] * len(PREDICTORS),
+        enc = OrdinalEncoder(categories=cats)
+        clf = HistGradientBoostingClassifier(categorical_features=[True] * len(cols),
                                              random_state=random_state)
     else:
-        prep = OneHotEncoder(categories=[ALL_LEVELS[c] for c in PREDICTORS], handle_unknown='ignore')
+        enc = OneHotEncoder(categories=cats, handle_unknown='ignore')
         if name == 'Logistic regression':
             clf = LogisticRegression(max_iter=1000)
         elif name == 'Random forest':
@@ -161,9 +182,10 @@ def make_model(name, random_state=5100):
                                          n_jobs=-1, random_state=random_state)
         else:
             raise ValueError(name)
+    prep = ColumnTransformer([('enc', enc, cols)])
     return Pipeline([('prep', prep), ('clf', clf)])
 
 
 def fit_model(model, X, y, w):
     w = np.asarray(w, float)
-    return model.fit(X[PREDICTORS], y, clf__sample_weight=w / w.mean())
+    return model.fit(X, y, clf__sample_weight=w / w.mean())

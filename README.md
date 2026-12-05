@@ -13,19 +13,17 @@
 
 ### Missing-data strategies
 
-| Strategy | Idea | Status |
-|---|---|---|
-| Unknown as its own category | "Unknown" is one more level of the variable | Done (initial) |
-| Complete case | Drop any mammogram with an unknown value | Done (initial) |
-| Mode | Fill in the most common known value | Done (initial) |
-| Mode within age group | Most common value for women in the same age group | Done (initial) |
-| Mode within age group + missing indicators | As above, plus a 0/1 "was unknown" flag | Planned |
-| Random hot deck within age group | A random known value from the same age group | Planned |
-| k-nearest neighbours | Vote of the most similar fully observed women | Planned |
-| MICE | Chained regressions with several random imputations | Planned |
-| missForest | Chained random forests | Planned |
+| Strategy | Idea |
+|---|---|
+| Unknown as its own category | "Unknown" is one more level of the variable |
+| Complete case | Train only on mammograms with no unknowns |
+| Mode | Fill in the most common known value |
+| Mode within age group | Most common value for women in the same age group |
+| Mode + missing indicators | Mode, plus a 0/1 "was unknown" flag per variable |
+| Random hot deck | A random known value, drawn from the weighted distribution |
+| Random hot deck within age group | A random known value from the same age group |
 
-Imputers are fitted on the training split only and never use the outcome.
+Imputers are fitted on the training split only and never use the outcome. Every strategy is scored on the same validation mammograms.
 
 ---
 
@@ -37,14 +35,13 @@ Imputers are fitted on the training split only and never use the outcome.
 │   └── risk_rand.txt                         # One randomly chosen mammogram per woman (sensitivity check)
 ├── code/
 │   ├── group_project_code.ipynb              # Loading, labelling and exploratory data analysis
-│   ├── imputation_methods.py                 # Data loading, simple imputers and model helpers
-│   └── imputation_model_comparison.ipynb     # Initial modelling: 4 strategies x 3 models
+│   ├── imputation_methods.py                 # Data loading, imputers and model helpers
+│   └── imputation_model_comparison.ipynb     # Final analysis: 7 strategies x 3 models, CIs, missingness, imputation accuracy
 ├── reports/
 │   ├── project_proposal.docx
 │   ├── progress_report.docx
-│   ├── initial_model_results.csv             # Validation ROC-AUC, 4 strategies x 3 models
-│   ├── missingness_by_variable.csv
-│   └── figures/                              # eda_*.png and initial_auc_by_strategy.png
+│   ├── *.csv                                 # Result tables written by the notebooks
+│   └── figures/                              # eda_*.png (EDA) and the final analysis figures
 ├── requirements.txt
 └── README.md
 ```
@@ -76,26 +73,27 @@ jupyter nbconvert --to notebook --execute --inplace imputation_model_comparison.
 
 ---
 
-## Preliminary Results
+## Results
 
-Initial, untuned models scored on the validation split of `risk.txt` (597,859 mammograms, 2,871 cancers).
+Untuned models scored on the validation split of `risk.txt` (597,859 mammograms, 2,871 cancers). Full tables, 95% bootstrap CIs and the written summary are in `code/imputation_model_comparison.ipynb`.
 
 **Validation ROC-AUC**
 
 | Strategy | Logistic regression | Random forest | Gradient boosting |
 |---|---|---|---|
 | Unknown as its own category | 0.640 | 0.630 | **0.642** |
+| Complete case | 0.625 | 0.582 | 0.622 |
 | Mode | 0.634 | 0.633 | 0.638 |
 | Mode within age group | 0.638 | 0.632 | 0.641 |
-| *Complete case (scored on complete records only)* | 0.619 | 0.572 | 0.623 |
+| Mode + missing indicators | 0.638 | 0.629 | **0.642** |
+| Random hot deck | 0.627 | 0.610 | 0.629 |
+| Random hot deck within age group | 0.626 | 0.606 | 0.625 |
 
-**Takeaways so far**
-- AUCs of about 0.63–0.64 are close to published models on this dataset (about 0.64–0.65; Kakileti et al. 2020).
-- Keeping "unknown" as its own category does as well as or slightly better than mode imputation.
-- Complete case discards 88% of the data and performs worst.
-- These are single runs without confidence intervals.
-
-**Next:** add the planned imputation methods, evaluate with confidence intervals, PR-AUC and calibration, tune the tree models, and repeat on `risk_rand.txt`. See `reports/progress_report.docx` for the plan for completion.
+**Key findings**
+- Keeping "unknown" as its own category is best or tied for every model; no strategy beats it significantly.
+- Complete case and random hot deck are significantly worse (paired bootstrap).
+- Missingness is informative: after adjustment, an unknown breast density, menopausal status, last mammogram, hormone therapy or previous procedure is linked to higher cancer odds (OR 1.11–1.39).
+- Better imputation accuracy does not mean better prediction: mode within age group recovers hidden values best, while hot deck keeps distributions but predicts worst.
 
 ---
 
