@@ -2,6 +2,8 @@
 
 > DATA 5100 group project. Many risk factors in the Breast Cancer Surveillance Consortium (BCSC) data are recorded as "unknown", and only 12% of mammograms have every factor recorded. We compare ways of handling these unknown values, using simple models, for predicting a breast cancer diagnosis within one year of a screening mammogram.
 
+**Final report:** [final_report.docx](reports/final_report.docx) | **Slides:** [final_presentation.pdf](reports/final_presentation.pdf) ([PowerPoint version](reports/final_presentation.pptx))
+
 ---
 
 ## Project Overview
@@ -42,6 +44,7 @@ Imputers are fitted on the training split only and never use the outcome. Every 
 │   ├── progress_report.docx
 │   ├── final_report.docx
 │   ├── final_presentation.pptx
+│   ├── final_presentation.pdf                # Same slides as a PDF (viewable on GitHub)
 │   ├── *.csv                                 # Result tables written by the notebooks
 │   └── figures/                              # eda_*.png (EDA) and the final analysis figures
 ├── requirements.txt
