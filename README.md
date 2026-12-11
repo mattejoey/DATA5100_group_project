@@ -2,6 +2,8 @@
 
 > DATA 5100 group project. Many risk factors in the Breast Cancer Surveillance Consortium (BCSC) data are recorded as "unknown", and only 12% of mammograms have every factor recorded. We compare ways of handling these unknown values, using simple models, for predicting a breast cancer diagnosis within one year of a screening mammogram.
 
+**Final report:** [final_report.docx](reports/final_report.docx) | **Slides:** [final_presentation.pdf](reports/final_presentation.pdf) ([PowerPoint version](reports/final_presentation.pptx))
+
 ---
 
 ## Project Overview
@@ -13,19 +15,17 @@
 
 ### Missing-data strategies
 
-| Strategy | Idea | Status |
-|---|---|---|
-| Unknown as its own category | "Unknown" is one more level of the variable | Done (initial) |
-| Complete case | Drop any mammogram with an unknown value | Done (initial) |
-| Mode | Fill in the most common known value | Done (initial) |
-| Mode within age group | Most common value for women in the same age group | Done (initial) |
-| Mode within age group + missing indicators | As above, plus a 0/1 "was unknown" flag | Planned |
-| Random hot deck within age group | A random known value from the same age group | Planned |
-| k-nearest neighbours | Vote of the most similar fully observed women | Planned |
-| MICE | Chained regressions with several random imputations | Planned |
-| missForest | Chained random forests | Planned |
+| Strategy | Idea |
+|---|---|
+| Unknown as its own category | "Unknown" is one more level of the variable |
+| Complete case | Train only on mammograms with no unknowns |
+| Mode | Fill in the most common known value |
+| Mode within age group | Most common value for women in the same age group |
+| Mode + missing indicators | Mode, plus a 0/1 "was unknown" flag per variable |
+| Random hot deck | A random known value, drawn from the weighted distribution |
+| Random hot deck within age group | A random known value from the same age group |
 
-Imputers are fitted on the training split only and never use the outcome.
+Imputers are fitted on the training split only and never use the outcome. Every strategy is scored on the same validation mammograms.
 
 ---
 
@@ -34,17 +34,19 @@ Imputers are fitted on the training split only and never use the outcome.
 ```
 ├── data/
 │   ├── risk.txt                              # BCSC Risk Estimation dataset (aggregated; primary file)
-│   └── risk_rand.txt                         # One randomly chosen mammogram per woman (sensitivity check)
+│   └── risk_rand.txt                         # One randomly chosen mammogram per woman (not used in the models)
 ├── code/
-│   ├── group_project_code.ipynb              # Loading, labelling and exploratory data analysis
-│   ├── imputation_methods.py                 # Data loading, simple imputers and model helpers
-│   └── imputation_model_comparison.ipynb     # Initial modelling: 4 strategies x 3 models
+│   ├── 01_exploratory_data_analysis.ipynb    # Loading, labelling and exploratory data analysis
+│   ├── imputation_methods.py                 # Data loading, imputers and model helpers
+│   └── 02_analysis.ipynb                     # Final analysis: 7 strategies x 3 models, CIs, missingness, imputation accuracy
 ├── reports/
 │   ├── project_proposal.docx
 │   ├── progress_report.docx
-│   ├── initial_model_results.csv             # Validation ROC-AUC, 4 strategies x 3 models
-│   ├── missingness_by_variable.csv
-│   └── figures/                              # eda_*.png and initial_auc_by_strategy.png
+│   ├── final_report.docx
+│   ├── final_presentation.pptx
+│   ├── final_presentation.pdf                # Same slides as a PDF (viewable on GitHub)
+│   ├── *.csv                                 # Result tables written by the notebooks
+│   └── figures/                              # eda_*.png (EDA) and the final analysis figures
 ├── requirements.txt
 └── README.md
 ```
@@ -56,7 +58,7 @@ Imputers are fitted on the training split only and never use the outcome.
 - **Source:** Breast Cancer Surveillance Consortium (BCSC), *Risk Estimation Dataset*. Documentation and data dictionary (W. Barlow, August 2006): <https://www.bcsc-research.org/index.php/datasets/rfdataset/dataset>
 - **Description:** 2,392,998 screening mammograms from 1996–2002 for women aged 35–84 with no prior breast cancer. The files are space-delimited and have no header. Each row is a unique combination of risk factors, and `count` gives the number of mammograms with that combination, so every analysis is weighted by `count`.
   - `risk.txt`: 280,660 rows covering 2,392,998 mammograms and 11,638 cancers. This is our primary file.
-  - `risk_rand.txt`: 181,903 rows covering 1,007,660 women and 7,319 cancers. It is used as a sensitivity check. **Do not merge it with `risk.txt`**, because the same women appear in both files.
+  - `risk_rand.txt`: 181,903 rows covering 1,007,660 women and 7,319 cancers. We only compared it with `risk.txt` in the EDA; rerunning the models on it is future work. Do not merge it with `risk.txt`, because the same women appear in both files.
   - Columns: `menopaus agegrp density race hispanic bmi agefirst nrelbc brstproc lastmamm surgmeno hrt invasive cancer training count`
   - The code `9` means unknown, except for `agegrp`, where 9 means ages 75–79. `surgmeno` and `hrt` only apply to postmenopausal women, so we recode them to `8` ("not applicable") for all other women. This value is structural and is never imputed.
   - `training` is the BCSC's own 75% training / 25% validation split, which we use as provided.
@@ -68,34 +70,35 @@ Imputers are fitted on the training split only and never use the outcome.
 ```bash
 pip install -r requirements.txt
 cd code            # paths are relative to ../data
-jupyter nbconvert --to notebook --execute --inplace group_project_code.ipynb
-jupyter nbconvert --to notebook --execute --inplace imputation_model_comparison.ipynb
+jupyter nbconvert --to notebook --execute --inplace 01_exploratory_data_analysis.ipynb
+jupyter nbconvert --to notebook --execute --inplace 02_analysis.ipynb
 ```
 
 **On Google Colab:** run `!git clone <repo url>` and then `%cd DATA5100_group_project/code`, so that `imputation_methods.py` can be imported and `../data` resolves.
 
 ---
 
-## Preliminary Results
+## Results
 
-Initial, untuned models scored on the validation split of `risk.txt` (597,859 mammograms, 2,871 cancers).
+Untuned models scored on the validation split of `risk.txt` (597,859 mammograms, 2,871 cancers). Full tables, 95% bootstrap CIs and the written summary are in `code/02_analysis.ipynb`.
 
 **Validation ROC-AUC**
 
 | Strategy | Logistic regression | Random forest | Gradient boosting |
 |---|---|---|---|
 | Unknown as its own category | 0.640 | 0.630 | **0.642** |
+| Complete case | 0.625 | 0.582 | 0.622 |
 | Mode | 0.634 | 0.633 | 0.638 |
 | Mode within age group | 0.638 | 0.632 | 0.641 |
-| *Complete case (scored on complete records only)* | 0.619 | 0.572 | 0.623 |
+| Mode + missing indicators | 0.638 | 0.629 | **0.642** |
+| Random hot deck | 0.627 | 0.610 | 0.629 |
+| Random hot deck within age group | 0.626 | 0.606 | 0.625 |
 
-**Takeaways so far**
-- AUCs of about 0.63–0.64 are close to published models on this dataset (about 0.64–0.65; Kakileti et al. 2020).
-- Keeping "unknown" as its own category does as well as or slightly better than mode imputation.
-- Complete case discards 88% of the data and performs worst.
-- These are single runs without confidence intervals.
-
-**Next:** add the planned imputation methods, evaluate with confidence intervals, PR-AUC and calibration, tune the tree models, and repeat on `risk_rand.txt`. See `reports/progress_report.docx` for the plan for completion.
+**Key findings**
+- Keeping "unknown" as its own category is best or tied for every model; no strategy beats it significantly.
+- Complete case and random hot deck are significantly worse (paired bootstrap).
+- Missingness is informative: after adjustment, an unknown breast density, menopausal status, last mammogram, hormone therapy or previous procedure is linked to higher cancer odds (OR 1.11–1.39).
+- Better imputation accuracy does not mean better prediction: mode within age group recovers hidden values best, while hot deck keeps distributions but predicts worst.
 
 ---
 
@@ -118,8 +121,6 @@ Initial, untuned models scored on the validation split of `risk.txt` (597,859 ma
 - Sperrin M, et al. Missing data should be handled differently for prediction than for description or causal explanation. *J Clin Epidemiol.* 2020;125:183–187.
 - van Smeden M, et al. A cautionary note on the use of the missing indicator method for handling missing data in prediction research. *J Clin Epidemiol.* 2020;125:188–190.
 - Andridge RR, Little RJA. A review of hot deck imputation for survey non-response. *Int Stat Rev.* 2010;78(1):40–64.
-- Troyanskaya O, et al. Missing value estimation methods for DNA microarrays. *Bioinformatics.* 2001;17(6):520–525.
 - van Buuren S, Groothuis-Oudshoorn K. mice: Multivariate Imputation by Chained Equations in R. *J Stat Softw.* 2011;45(3).
 - Stekhoven DJ, Bühlmann P. MissForest—non-parametric missing value imputation for mixed-type data. *Bioinformatics.* 2012;28(1):112–118.
-- Sterne JAC, et al. Multiple imputation for missing data in epidemiological and clinical research: potential and pitfalls. *BMJ.* 2009;338:b2393.
 - Built with pandas, scikit-learn, matplotlib and seaborn.

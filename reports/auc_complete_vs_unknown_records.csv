@@ -1,0 +1,10 @@
+group,No unknowns,No unknowns,No unknowns,At least one unknown,At least one unknown,At least one unknown
+model,Logistic regression,Random forest,Gradient boosting,Logistic regression,Random forest,Gradient boosting
+strategy,,,,,,
+Unknown as its own category,0.628,0.621,0.628,0.642,0.631,0.644
+Complete case,0.619,0.572,0.623,0.626,0.584,0.622
+Mode,0.618,0.621,0.621,0.637,0.636,0.641
+Mode within age group,0.625,0.617,0.629,0.64,0.635,0.643
+Mode + missing indicators,0.625,0.615,0.623,0.64,0.631,0.645
+Random hot deck,0.617,0.627,0.627,0.629,0.608,0.629
+Random hot deck within age group,0.624,0.625,0.627,0.626,0.603,0.625
