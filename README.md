@@ -32,14 +32,16 @@ Imputers are fitted on the training split only and never use the outcome. Every 
 ```
 ├── data/
 │   ├── risk.txt                              # BCSC Risk Estimation dataset (aggregated; primary file)
-│   └── risk_rand.txt                         # One randomly chosen mammogram per woman (sensitivity check)
+│   └── risk_rand.txt                         # One randomly chosen mammogram per woman (not used in the models)
 ├── code/
-│   ├── group_project_code.ipynb              # Loading, labelling and exploratory data analysis
+│   ├── 01_exploratory_data_analysis.ipynb    # Loading, labelling and exploratory data analysis
 │   ├── imputation_methods.py                 # Data loading, imputers and model helpers
-│   └── imputation_model_comparison.ipynb     # Final analysis: 7 strategies x 3 models, CIs, missingness, imputation accuracy
+│   └── 02_analysis.ipynb                     # Final analysis: 7 strategies x 3 models, CIs, missingness, imputation accuracy
 ├── reports/
 │   ├── project_proposal.docx
 │   ├── progress_report.docx
+│   ├── final_report.docx
+│   ├── final_presentation.pptx
 │   ├── *.csv                                 # Result tables written by the notebooks
 │   └── figures/                              # eda_*.png (EDA) and the final analysis figures
 ├── requirements.txt
@@ -53,7 +55,7 @@ Imputers are fitted on the training split only and never use the outcome. Every 
 - **Source:** Breast Cancer Surveillance Consortium (BCSC), *Risk Estimation Dataset*. Documentation and data dictionary (W. Barlow, August 2006): <https://www.bcsc-research.org/index.php/datasets/rfdataset/dataset>
 - **Description:** 2,392,998 screening mammograms from 1996–2002 for women aged 35–84 with no prior breast cancer. The files are space-delimited and have no header. Each row is a unique combination of risk factors, and `count` gives the number of mammograms with that combination, so every analysis is weighted by `count`.
   - `risk.txt`: 280,660 rows covering 2,392,998 mammograms and 11,638 cancers. This is our primary file.
-  - `risk_rand.txt`: 181,903 rows covering 1,007,660 women and 7,319 cancers. It is used as a sensitivity check. **Do not merge it with `risk.txt`**, because the same women appear in both files.
+  - `risk_rand.txt`: 181,903 rows covering 1,007,660 women and 7,319 cancers. We only compared it with `risk.txt` in the EDA; rerunning the models on it is future work. Do not merge it with `risk.txt`, because the same women appear in both files.
   - Columns: `menopaus agegrp density race hispanic bmi agefirst nrelbc brstproc lastmamm surgmeno hrt invasive cancer training count`
   - The code `9` means unknown, except for `agegrp`, where 9 means ages 75–79. `surgmeno` and `hrt` only apply to postmenopausal women, so we recode them to `8` ("not applicable") for all other women. This value is structural and is never imputed.
   - `training` is the BCSC's own 75% training / 25% validation split, which we use as provided.
@@ -65,8 +67,8 @@ Imputers are fitted on the training split only and never use the outcome. Every 
 ```bash
 pip install -r requirements.txt
 cd code            # paths are relative to ../data
-jupyter nbconvert --to notebook --execute --inplace group_project_code.ipynb
-jupyter nbconvert --to notebook --execute --inplace imputation_model_comparison.ipynb
+jupyter nbconvert --to notebook --execute --inplace 01_exploratory_data_analysis.ipynb
+jupyter nbconvert --to notebook --execute --inplace 02_analysis.ipynb
 ```
 
 **On Google Colab:** run `!git clone <repo url>` and then `%cd DATA5100_group_project/code`, so that `imputation_methods.py` can be imported and `../data` resolves.
@@ -75,7 +77,7 @@ jupyter nbconvert --to notebook --execute --inplace imputation_model_comparison.
 
 ## Results
 
-Untuned models scored on the validation split of `risk.txt` (597,859 mammograms, 2,871 cancers). Full tables, 95% bootstrap CIs and the written summary are in `code/imputation_model_comparison.ipynb`.
+Untuned models scored on the validation split of `risk.txt` (597,859 mammograms, 2,871 cancers). Full tables, 95% bootstrap CIs and the written summary are in `code/02_analysis.ipynb`.
 
 **Validation ROC-AUC**
 
@@ -116,8 +118,6 @@ Untuned models scored on the validation split of `risk.txt` (597,859 mammograms,
 - Sperrin M, et al. Missing data should be handled differently for prediction than for description or causal explanation. *J Clin Epidemiol.* 2020;125:183–187.
 - van Smeden M, et al. A cautionary note on the use of the missing indicator method for handling missing data in prediction research. *J Clin Epidemiol.* 2020;125:188–190.
 - Andridge RR, Little RJA. A review of hot deck imputation for survey non-response. *Int Stat Rev.* 2010;78(1):40–64.
-- Troyanskaya O, et al. Missing value estimation methods for DNA microarrays. *Bioinformatics.* 2001;17(6):520–525.
 - van Buuren S, Groothuis-Oudshoorn K. mice: Multivariate Imputation by Chained Equations in R. *J Stat Softw.* 2011;45(3).
 - Stekhoven DJ, Bühlmann P. MissForest—non-parametric missing value imputation for mixed-type data. *Bioinformatics.* 2012;28(1):112–118.
-- Sterne JAC, et al. Multiple imputation for missing data in epidemiological and clinical research: potential and pitfalls. *BMJ.* 2009;338:b2393.
 - Built with pandas, scikit-learn, matplotlib and seaborn.
